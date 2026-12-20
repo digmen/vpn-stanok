@@ -609,6 +609,16 @@ bot.catch((err) => {
 });
 
 // Аккуратная остановка
+// 07.10: страховка. Сбой сокета SSH у удалённого узла не должен ронять станок целиком
+// (все боты ждут), но любую другую необработанную ошибку по-прежнему пропускаем наружу.
+process.on('uncaughtException', (e: NodeJS.ErrnoException & { level?: string }) => {
+  if (e.level === 'client-socket' || e.code === 'ECONNRESET' || e.code === 'EPIPE') {
+    console.warn('Сбой SSH-сокета (проглочен):', e.code ?? e.message);
+    return;
+  }
+  console.error(e);
+  process.exit(1);
+});
 process.once('SIGINT', () => bot.stop());
 process.once('SIGTERM', () => bot.stop());
 

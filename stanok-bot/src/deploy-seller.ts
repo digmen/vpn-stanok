@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NodeSSH } from 'node-ssh';
+import { SafeSSH } from './safe-ssh.js';
 import { botReachesTelegram, TelegramUnreachableError } from './tg-reach.js';
 import { REMOTE, SSH } from './constants.js';
 import type { NodeProtocol } from './db.js';
@@ -46,7 +46,7 @@ export function nodeInstallCommand(): string {
 
 // Разворачивает бота-продавца на сервере узла: Node + pm2 + код + npm install + .env + запуск.
 export async function deploySeller(opts: DeployOpts): Promise<void> {
-  const ssh = new NodeSSH();
+  const ssh = new SafeSSH();
   await ssh.connect({
     host: opts.host,
     username: SSH.USERNAME,
@@ -154,7 +154,7 @@ export async function deploySeller(opts: DeployOpts): Promise<void> {
 // `pm2 restart --update-env` обязателен: без --update-env pm2 поднимет процесс со старым
 // окружением, и новый токен просто не подхватится (эту грабли в проекте уже ловили).
 export async function updateSellerToken(host: string, password: string, token: string): Promise<void> {
-  const ssh = new NodeSSH();
+  const ssh = new SafeSSH();
   await ssh.connect({
     host,
     username: SSH.USERNAME,
@@ -225,7 +225,7 @@ export async function updateSellerToken(host: string, password: string, token: s
 /** Гасит бота-продавца на узле. Нужно, когда он всё равно не может работать (мёртвый токен) —
  *  иначе pm2 будет вечно поднимать падающий процесс и жечь CPU на сервере владельца. */
 export async function stopSellerBot(host: string, password: string): Promise<void> {
-  const ssh = new NodeSSH();
+  const ssh = new SafeSSH();
   await ssh.connect({
     host,
     username: SSH.USERNAME,

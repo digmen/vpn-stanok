@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NodeSSH } from 'node-ssh';
+import { SafeSSH } from './safe-ssh.js';
 import { REMOTE, SSH } from './constants.js';
 import { extractClientConfig } from './parse.js';
 import { meaningfulTail, saveInstallLog } from './install-error.js';
@@ -46,7 +46,7 @@ function shellQuote(arg: string): string {
 // Заходит на сервер по SSH, заливает install-скрипт, запускает его с аргументами
 // и возвращает клиентский VPN-конфиг (между маркерами в выводе скрипта).
 export async function runRemoteInstall(opts: RemoteInstallOptions): Promise<string> {
-  const ssh = new NodeSSH();
+  const ssh = new SafeSSH();
   await ssh.connect({
     host: opts.host,
     username: SSH.USERNAME,
@@ -113,7 +113,7 @@ export async function checkNodeAlive(
   protocol: NodeProtocol,
 ): Promise<NodeHealth> {
   const scripts = SCRIPTS[protocol];
-  const ssh = new NodeSSH();
+  const ssh = new SafeSSH();
   let clientPubkey: string | undefined;
   try {
     await ssh.connect({
