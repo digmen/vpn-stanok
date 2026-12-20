@@ -1,4 +1,4 @@
-import { NodeSSH } from 'node-ssh';
+import { SafeSSH } from './safe-ssh.js';
 import { SSH } from './constants.js';
 import { decrypt } from './crypto.js';
 import { getBroadcastNodes, type NodeRow } from './db.js';
@@ -85,7 +85,7 @@ async function readNode(n: NodeRow): Promise<NodeSetup> {
     badSignatures: 0,
     records: [],
   };
-  const ssh = new NodeSSH();
+  const ssh = new SafeSSH();
   try {
     await ssh.connect({
       host: n.server_ip,

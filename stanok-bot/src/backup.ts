@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, renameSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { NodeSSH } from 'node-ssh';
+import { SafeSSH } from './safe-ssh.js';
 import { decrypt } from './crypto.js';
 import { SSH } from './constants.js';
 import { getReadyNodes, type NodeRow } from './db.js';
@@ -36,7 +36,7 @@ export function hasBackup(tgUserId: number): boolean {
 }
 
 export async function backupNode(node: NodeRow): Promise<{ ok: boolean; detail: string }> {
-  const ssh = new NodeSSH();
+  const ssh = new SafeSSH();
   const remoteTar = `/tmp/seller-bot-data-backup-${node.id}.tar.gz`;
   try {
     await ssh.connect({
@@ -105,7 +105,7 @@ export async function restoreBackup(
     return { ok: true, restored: false, detail: 'бэкапа для этого владельца нет — первый сервер или ещё не снимался (раз в сутки)' };
   }
 
-  const ssh = new NodeSSH();
+  const ssh = new SafeSSH();
   const remoteTar = '/tmp/restore-seller-bot-data.tar.gz';
   try {
     await ssh.connect({

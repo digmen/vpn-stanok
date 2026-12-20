@@ -3,7 +3,8 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { NodeSSH } from 'node-ssh';
+import type { NodeSSH } from 'node-ssh';
+import { SafeSSH } from './safe-ssh.js';
 import { REMOTE, SSH } from './constants.js';
 import type { NodeProtocol } from './db.js';
 
@@ -82,7 +83,7 @@ async function installPubKey(ssh: NodeSSH, pub: string): Promise<void> {
 
 export async function attachLocationToPrimary(opts: AttachLocationOpts): Promise<AttachLocationResult> {
   // 1. Заходим на НОВЫЙ сервер паролем, ставим ОБА публичных ключа.
-  const newSsh = new NodeSSH();
+  const newSsh = new SafeSSH();
   try {
     await newSsh.connect({
       host: opts.newHost,
@@ -109,7 +110,7 @@ export async function attachLocationToPrimary(opts: AttachLocationOpts): Promise
   // 2. Заходим на PRIMARY (паролем — он уже там, seller-bot развёрнут им же) и
   //    кладём приватный ключ локации + вызываем CLI-скрипт самого seller-bot,
   //    чтобы формат locations.json/data-папки не дублировать здесь второй раз.
-  const primarySsh = new NodeSSH();
+  const primarySsh = new SafeSSH();
   try {
     await primarySsh.connect({
       host: opts.primaryHost,

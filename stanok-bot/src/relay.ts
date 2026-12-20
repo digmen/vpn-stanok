@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { NodeSSH } from 'node-ssh';
+import { SafeSSH } from './safe-ssh.js';
 import { SSH } from './constants.js';
 import type { NodeRow } from './db.js';
 
@@ -73,7 +73,7 @@ export async function disableRelayUnit(nodeId: number): Promise<void> {
  * клиент в готовой ссылке). Узел is_primary — локация всегда 'local'.
  */
 async function pushRelayToNode(node: NodeRow, password: string, relayHost: string, relayPort: number): Promise<void> {
-  const ssh = new NodeSSH();
+  const ssh = new SafeSSH();
   await ssh.connect({
     host: node.server_ip,
     username: SSH.USERNAME,

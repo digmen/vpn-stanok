@@ -1,4 +1,4 @@
-import { NodeSSH } from 'node-ssh';
+import { SafeSSH } from './safe-ssh.js';
 import { REMOTE, SSH } from './constants.js';
 import { db, type NodeRow } from './db.js';
 import { decrypt } from './crypto.js';
@@ -113,7 +113,7 @@ export function storeSales(nodeId: number, sales: Sale[]): number {
 
 /** Один заход на узел: прочитать файл подписок. Ничего на сервере не меняет. */
 async function fetchSubsJson(host: string, password: string): Promise<string> {
-  const ssh = new NodeSSH();
+  const ssh = new SafeSSH();
   await ssh.connect({
     host,
     username: SSH.USERNAME,

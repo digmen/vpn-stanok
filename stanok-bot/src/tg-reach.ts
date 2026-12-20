@@ -1,4 +1,5 @@
-import { NodeSSH } from 'node-ssh';
+import type { NodeSSH } from 'node-ssh';
+import { SafeSSH } from './safe-ssh.js';
 import { SSH } from './constants.js';
 
 // Достаёт ли сервер владельца до Telegram.
@@ -37,7 +38,7 @@ export function parseTgReach(stdout: string): TgReach {
 
 /** Заходит по SSH и проверяет, отвечает ли Telegram с самого сервера. Любая осечка — 'unknown'. */
 export async function checkTelegramFromServer(host: string, password: string): Promise<TgReach> {
-  const ssh = new NodeSSH();
+  const ssh = new SafeSSH();
   try {
     await ssh.connect({
       host,

@@ -1,5 +1,5 @@
 import net from 'node:net';
-import { NodeSSH } from 'node-ssh';
+import { SafeSSH } from './safe-ssh.js';
 import { SSH } from './constants.js';
 
 // Проверка «а есть ли вообще куда стучаться», ДО того как просить у человека root-пароль.
@@ -56,7 +56,7 @@ export function isAuthFailure(message: string): boolean {
  * 'unknown' — не смогли проверить (сеть, таймаут): человека не держим, решит установка.
  */
 export async function checkSshLogin(host: string, password: string): Promise<'ok' | 'bad_password' | 'unknown'> {
-  const ssh = new NodeSSH();
+  const ssh = new SafeSSH();
   try {
     await ssh.connect({
       host,
