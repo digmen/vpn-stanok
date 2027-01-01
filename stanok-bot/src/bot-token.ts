@@ -52,6 +52,16 @@ export async function verifyBotToken(token: string, timeoutMs = 10_000): Promise
   }
 }
 
+/** Владельцу с отозванным токеном: сразу при отзыве, потом раз в неделю, пока не починит.
+ *  Раньше писали каждые сутки — одному владельцу ушло 106 одинаковых сообщений. */
+export const TOKEN_REMIND_HOURS = 7 * 24;
+
+/** Слать ли владельцу сообщение про токен. Новый отзыв не ждёт недели, даже если о прошлом
+ *  (уже исправленном) писали вчера. */
+export function shouldRemindToken(isNew: boolean, remindedWithinWeek: boolean): boolean {
+  return isNew || !remindedWithinWeek;
+}
+
 /** Текст для владельца: что случилось и что нажать. Без слова «токен отозван» как обвинения —
  *  человек мог и не сам это сделать (бот удалён, перевыпущен помощником и т.п.). */
 export const TOKEN_INVALID_HELP =
