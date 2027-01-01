@@ -13,7 +13,7 @@ import {
   setNodeHealthOk,
   setRevenueSharePercent,
 } from './db.js';
-import { pendingUpdates, TOKEN_INVALID_HELP, verifyBotToken } from './bot-token.js';
+import { pendingUpdates, TOKEN_INVALID_HELP, verifyBotToken, shouldRemindToken, TOKEN_REMIND_HOURS } from './bot-token.js';
 import { getBotUsername, stopSellerBot } from './deploy-seller.js';
 import {
   decideOwnerAlert,
@@ -710,10 +710,12 @@ async function monitorSellerTokens(): Promise<void> {
   for (const n of getReadyPrimaryNodes()) {
     const verdict = await verifyBotToken(decrypt(n.seller_token_enc));
     const badKey = `tokbad:${n.id}`;
+    const stopKey = `tokstop:${n.id}`;
     if (verdict.ok) {
       // Токен снова рабочий — один раз говорим админу и забываем.
       if (kvGet(badKey)) {
         kvSet(badKey, null);
+        kvSet(stopKey, null);
         await notifyAdmins(bot.api, `🟢 Узел #${n.id} (@${n.tg_username ?? n.server_ip}): токен бота-продавца снова рабочий.`);
       }
       continue;
@@ -724,18 +726,23 @@ async function monitorSellerTokens(): Promise<void> {
     // Состояние в БД, переживает рестарт.
     const firstTime = kvGet(badKey) === null;
     if (firstTime) kvSet(badKey, String(Date.now()));
-    // Владельцу напоминаем раз в сутки, как и раньше: у него бот не работает.
-    if (hadRecentEvent(n.tg_user_id, 'token_invalid', 24)) continue;
-    logEvent({ id: n.tg_user_id, username: n.tg_username ?? undefined }, 'token_invalid', `узел #${n.id}, монитор`);
 
     // Гасим падающий процесс: с мёртвым токеном он всё равно бесполезен, а CPU жрёт.
+    // Раз в сутки, отдельно от напоминаний: после перезагрузки сервера pm2 может поднять его снова.
     let stopped = '';
-    try {
-      await stopSellerBot(n.server_ip, decrypt(n.root_password_enc));
-      stopped = ' Бесполезный перезапуск бота на сервере остановлен.';
-    } catch {
-      /* сервер недоступен — не страшно, главное сообщить владельцу */
+    if (Date.now() - Number(kvGet(stopKey) ?? 0) >= 24 * 3_600_000) {
+      kvSet(stopKey, String(Date.now()));
+      try {
+        await stopSellerBot(n.server_ip, decrypt(n.root_password_enc));
+        stopped = ' Бесполезный перезапуск бота на сервере остановлен.';
+      } catch {
+        /* сервер недоступен — не страшно, главное сообщить владельцу */
+      }
     }
+
+    // Владельцу — сразу при отзыве, дальше раз в неделю (см. shouldRemindToken).
+    if (!shouldRemindToken(firstTime, hadRecentEvent(n.tg_user_id, 'token_invalid', TOKEN_REMIND_HOURS))) continue;
+    logEvent({ id: n.tg_user_id, username: n.tg_username ?? undefined }, 'token_invalid', `узел #${n.id}, монитор`);
 
     await bot.api
       .sendMessage(n.tg_user_id, TOKEN_INVALID_HELP + '\n\nКогда будет новый токен — пришли его командой /token.')

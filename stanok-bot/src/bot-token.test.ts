@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, jest, test } from '@jest/globals';
-import { verifyBotToken } from './bot-token.js';
+import { shouldRemindToken, TOKEN_REMIND_HOURS, verifyBotToken } from './bot-token.js';
 
 // Цена ошибки здесь несимметрична, поэтому тест именно на границу между вердиктами:
 // принять отозванный токен — потерянное время и цикл перезапусков на сервере владельца,
@@ -48,5 +48,18 @@ describe('verifyBotToken', () => {
       throw new Error('getaddrinfo ENOTFOUND api.telegram.org');
     });
     expect(await verifyBotToken('123:AA')).toEqual({ ok: false, reason: 'network' });
+  });
+});
+
+describe('напоминание владельцу об отозванном токене', () => {
+  test('новый отзыв — пишем сразу, даже если о прошлом писали на этой неделе', () => {
+    expect(shouldRemindToken(true, false)).toBe(true);
+    expect(shouldRemindToken(true, true)).toBe(true);
+  });
+
+  test('токен всё ещё отозван: на этой неделе уже писали — молчим, неделя прошла — напоминаем', () => {
+    expect(shouldRemindToken(false, true)).toBe(false);
+    expect(shouldRemindToken(false, false)).toBe(true);
+    expect(TOKEN_REMIND_HOURS).toBe(168);
   });
 });
